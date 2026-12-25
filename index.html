@@ -148,6 +148,55 @@ dialog .actions button{min-height:46px}
  h1{font-size:19px}
 }
 @media(prefers-reduced-motion:reduce){#soundButton .bars path{animation:none}}
+
+/* 已记住的照片首圈即可清除。常规选图仍等待第一圈播放完毕。 */
+#earlyClear{position:absolute;left:0;top:0;pointer-events:auto;min-height:45px;font-size:14px;padding-inline:15px}
+[data-unlocked=true] #earlyClear{display:none}
+#devicePanel{border:1px solid #e0c19a;border-radius:14px;padding:4px 13px 10px;background:#faecd7}
+#devicePanel[data-remembered=true]{background:#eaf0e4;border-color:#b4c4a7}
+.deviceRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.deviceRow svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#rememberDevice{padding:0 2px;color:#8c2130;font-size:16px;font-weight:650;justify-content:flex-start;flex:1;letter-spacing:.02em}
+#rememberDevice::after{content:"";margin-left:auto;width:8px;height:8px;transform:rotate(-45deg);border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;margin-right:5px}
+#remembered{display:flex;align-items:center;gap:5px;font-weight:650;font-size:15px;color:#285035;min-height:44px}
+#clearDevice{padding:0;font-size:14px;letter-spacing:normal;text-decoration:underline;text-underline-offset:3px;color:var(--wine)}
+#deviceHelp,#deviceWarning,#privacyNote{margin:1px 0 0;font-size:13px;line-height:1.6;letter-spacing:.012em;color:#624331}
+#devicePanel[data-remembered=true] #deviceHelp{color:#39523e}
+#deviceWarning:not(:empty){margin-top:5px;color:#8a2334;font-weight:600}
+#privacyNote{margin-top:13px}
+#forgetDialog{max-width:390px}
+#forgetDialog .actions button{flex:1}
+#album,#forgetDialog{overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:359px){
+ #devicePanel{padding-inline:9px}
+ #remembered,#clearDevice{font-size:13px}
+ #earlyClear{padding-inline:12px}
+}
+@media(max-height:600px){
+ #album{padding-block:12px 16px}
+ #album .desc{margin:5px 0}
+ #album .actions{margin-top:10px}
+ #tiles{margin-block:9px}
+ #tiles button{aspect-ratio:1.25}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #earlyClear{padding-inline:10px;font-size:13px}
+ #album{width:min(95vw,640px)}
+ #tiles{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ #tiles .append{font-size:11px;letter-spacing:0;gap:4px}
+}
+@media(max-height:525px){
+ #album{padding:7px 15px 13px}
+ #album header+.desc{display:none}
+ #album #privacyNote{margin-top:7px}
+ #album #tiles{margin-block:7px}
+ #devicePanel{padding-block:0 6px}
+ #album .actions{margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #album #tiles button{aspect-ratio:1.45}
+ #album #tiles .append{gap:0}
+}
 </style>
 </head>
 <body>
@@ -156,6 +205,8 @@ dialog .actions button{min-height:46px}
 <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C13.4 9 15 10 24 12 15.2 13.7 14 15 12 24 10 15 9 13.7 0 12 9 10 10.6 9 12 0Z"/></symbol>
 <symbol id="snow" viewBox="0 0 24 24"><path d="M12 1v22M2.5 6.5l19 11m-19 0 19-11M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M6 19l1-4-4-1M21 10l-4-1 1-4"/></symbol>
 <symbol id="fir" viewBox="0 0 24 24"><path d="M12 1 6 9h3l-5 6h3l-4 5h18l-4-5h3l-5-6h3L12 1Zm0 19v3"/></symbol>
+<symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4-7 4z"/><path d="M9 9h6m-3-3v6"/></symbol>
+<symbol id="checked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="m7.5 12 3 3 6-6"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
 <symbol id="cameraPlus" viewBox="0 0 24 24"><path d="M19 12v6.5c0 1.4-1 2.5-2.5 2.5H5.1A2.2 2.2 0 0 1 3 18.8V7.2A2.2 2.2 0 0 1 5.2 5H12m4.5 0h6m-3-3v6M3 17l5.2-5.1 3.8 3.6 2.4-2.1 4.6 4.5"/><circle cx="12" cy="9" r="1.35"/></symbol>
 <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.1"/><path d="m15 15 6 6M7 10h6"/></symbol>
@@ -172,6 +223,7 @@ dialog .actions button{min-height:46px}
 <canvas id="world" tabindex="-1" aria-label="圣诞树。方向键旋转和切换雪花，加减键调远近。空格暂停或继续循环。"></canvas>
 <h1 aria-label="圣诞快乐"><i></i><span lang="en">Merry Christmas</span><i></i></h1>
 <div class="topbar">
+  <button class="glass" id="earlyClear" hidden>清除本机照片</button>
   <div class="tools unlock" inert>
     
   </div>
@@ -203,10 +255,28 @@ dialog .actions button{min-height:46px}
   <p class="desc">点开照片可以放大、更换或移除。</p>
   <div id="tiles"></div>
   <p class="note" id="albumMessage" role="status"></p>
-  <p class="desc">照片只在本机处理，刷新会丢失未保存的修改。保存的网页包含照片，分享前请确认。</p>
+  <section id="devicePanel" hidden aria-label="这台设备上的照片">
+    <div class="deviceRow" aria-live="polite">
+      <button id="rememberDevice" aria-describedby="deviceHelp"><svg aria-hidden="true"><use href="#bookmark"/></svg>记在这台设备</button>
+      <strong id="remembered" hidden><svg aria-hidden="true"><use href="#checked"/></svg>已记在这台设备</strong>
+      <button id="clearDevice" hidden>清除本机照片</button>
+    </div>
+    <p id="deviceHelp">以后在此浏览器自动恢复。共用设备时，其他人也能看到。</p>
+    <p id="deviceWarning" role="alert"></p>
+  </section>
+  <p class="desc" id="privacyNote">照片不上传。下载的网页内含照片。</p>
   <div class="actions">
     <button id="saveTree" class="line"><svg><use href="#save"/></svg>保存网页</button>
     <button id="showTree" class="accent">回到树上</button>
+  </div>
+</dialog>
+<dialog id="forgetDialog" aria-labelledby="forgetName" aria-describedby="forgetInfo">
+  <h2 id="forgetName">清除本机照片？</h2>
+  <p class="desc" id="forgetInfo">这棵树会恢复为空树，并停止在此浏览器记住照片。手机相册里的原图和已下载的网页都会保留。</p>
+  <p class="note" id="forgetError" role="alert"></p>
+  <div class="actions">
+    <button id="keepPhotos" class="line" autofocus>取消</button>
+    <button id="forgetPhotos" class="accent">确认清除</button>
   </div>
 </dialog>
 <dialog id="viewer" aria-label="查看照片">
@@ -1430,6 +1500,81 @@ function createDrawnTree(canvas){
   }
   return {resize,paint,hit,count:lights.length+snowfall.flakes.length,setPhotos(list){photos=list.slice()}};
 }
+// 只有独立打开的安全站点模板才使用本机记忆。下载的相册和嵌入页始终独立。
+// 以路径区分同一站点的作品，不把网址参数、姓名或设备标识用作相册键。
+function deviceAlbum(){
+  if(!window.isSecureContext||!/^https?:$/.test(location.protocol)||window.top!==window.self)return null;
+  const name='christmas-tree:photos:'+location.pathname.replace(/\/index\.html$/i,'/');
+  const conflict=()=>new DOMException('本机照片已变化','InvalidStateError');
+  function run(mode,expected,photos){
+    const writing=mode==='save',creating=writing&&!expected,erasing=mode==='clear'||mode==='removeLast';
+    return new Promise((resolve,reject)=>{
+      let db,tx,finished=false,empty=false;
+      const timer=setTimeout(()=>{
+        // 为防止浏览器存储无响应拖住首屏，超时后禁止迟到的请求写入。
+        if(tx){try{tx.abort()}catch{return}}
+        finish(null,new Error('浏览器存储暂不可用'));
+      },mode==='read'?3600:9000);
+      function finish(value,err){
+        if(finished)return;
+        finished=true;clearTimeout(timer);db?.close();
+        if(err)reject(err);else resolve(value);
+      }
+      let req;
+      try{req=indexedDB.open(name,1)}catch(err){finish(null,err);return}
+      req.onupgradeneeded=()=>{
+        if(finished||!creating){
+          // 首次访问没有记录，取消建库。只有开启记忆才创建本作品的对象存储。
+          empty=true;req.transaction.abort();
+        }else req.result.createObjectStore('album');
+      };
+      req.onblocked=()=>finish(null,new Error('有旧窗口占用存储'));
+      req.onerror=e=>{
+        e.preventDefault();
+        if(empty)finish(null,writing?conflict():null);
+        else finish(null,req.error);
+      };
+      req.onsuccess=()=>{
+        db=req.result;
+        if(finished){db.close();return}
+        db.onversionchange=()=>db.close();
+        try{
+          tx=db.transaction('album',mode==='read'?'readonly':'readwrite');
+          const store=tx.objectStore('album'),get=store.get('mine');
+          let result=null,failure;
+          tx.oncomplete=()=>finish(result);
+          tx.onabort=()=>finish(null,failure||tx.error||new Error('本机照片未保存'));
+          get.onsuccess=()=>{
+            const old=get.result;
+            try{
+              if(mode==='read'){result=old??null;return}
+              // 在同一个事务中比对版本并更新，旧标签页不得把已清除的内容写回来。
+              if(erasing&&!old)return;
+              // 清除整个相册要经二次确认。移除当前最后一张只授权删除眼下看到的版本。
+              if(expected?(!old||old.id!==expected.id||(mode!=='clear'&&old.revision!==expected.revision)):!!old)throw conflict();
+              if(erasing){store.delete('mine');return}
+              const id=expected?.id||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+              result={id,revision:(expected?.revision||0)+1,photos};
+              store.put(result,'mine');
+            }catch(err){failure=err;tx.abort()}
+          };
+        }catch(err){finish(null,err)}
+      };
+    });
+  }
+  // 清除通知只携带本次记忆的随机编号。照片始终留在本站的 IndexedDB。
+  let channel;
+  try{channel=new BroadcastChannel(name)}catch{}
+  return {
+    read:()=>run('read'),
+    save:(current,photos)=>run('save',current,photos),
+    async erase(current,all=false){
+      await run(all?'clear':'removeLast',current);
+      try{channel?.postMessage(current.id)}catch{}
+    },
+    listen(receive){if(channel)channel.onmessage=e=>receive(e.data)}
+  };
+}
 // 文件只用于用户主动选择的本地照片。每张独立解码，缩小后从画布重编码，不嵌入原文件或路径。
 async function photoImage(src){
   const image=new Image();
@@ -1463,28 +1608,144 @@ function albumTools(events){
   const picker=byId('photo'),manage=byId('album'),viewer=byId('viewer');
   const button=byId('addPhotos'),box=byId('tiles'),large=byId('large');
   const save=byId('saveTree'),remove=byId('remove'),replace=byId('replace');
+  const devicePanel=byId('devicePanel'),remember=byId('rememberDevice'),clear=byId('clearDevice');
+  const early=byId('earlyClear'),warning=byId('deviceWarning'),help=byId('deviceHelp');
+  const confirm=byId('forgetDialog'),cancel=byId('keepPhotos'),erase=byId('forgetPhotos');
   const images=[];
   let selected=0,replaceAt=-1,busy=false,swipe=null;
-  async function load(){
+  let device=null,current=null,recovery=false,epoch=0;
+  const recordOf=r=>({id:r.id,revision:r.revision});
+  const jpeg=data=>typeof data==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/i.test(data);
+  function memoryUI(){
+    const enabled=!!current;
+    devicePanel.hidden=!device;
+    devicePanel.dataset.remembered=String(enabled&&!recovery);
+    remember.hidden=enabled;remember.disabled=busy||!images.length;
+    byId('remembered').hidden=!enabled||recovery;
+    clear.hidden=early.hidden=!enabled;
+    clear.disabled=early.disabled=busy;
+    help.textContent=enabled?'更改会自动保存。共用浏览器的人也可见。':
+      '以后在此浏览器自动恢复。共用设备时，其他人也能看到。';
+    if(recovery)help.textContent='本机记录无法打开。清除后可以重新选择照片。';
+    byId('privacyNote').textContent=enabled?'照片不上传。下载的网页内含照片。':
+      '照片不上传。未保存的修改刷新后会丢失。下载的网页含照片，请谨慎分享。';
+  }
+  function working(value){
+    busy=value;button.disabled=value||!events.enabled();refresh();
+  }
+  function erasedHere(id){
+    if(!current||current.id!==id)return;
+    epoch++;current=null;recovery=false;warning.textContent='';
+    events.stopInput();images.length=0;picker.value='';replaceAt=-1;large.removeAttribute('src');
+    if(confirm.open)confirm.close();
+    if(viewer.open)viewer.close();
+    if(manage.open)manage.close();
+    working(false);events.change(images);events.note('已清除本机照片，自动保存已关闭');
+  }
+  async function verifySession(){
+    if(!current||busy||recovery)return;
+    const snapshot=current;
     try{
-      const payload=JSON.parse(byId('snapshots').textContent);
-      if(!Array.isArray(payload))throw new Error('相册格式有误');
-      for(const data of payload.slice(0,photoLimit)){
-        if(typeof data!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/i.test(data))continue;
-        try{images.push(await photoImage(data))}catch{}
+      const latest=await device.read();
+      if(current!==snapshot||busy)return;
+      if(!latest||latest.id!==snapshot.id)erasedHere(snapshot.id);
+      else if(latest.revision!==snapshot.revision)warning.textContent='其他页面改过照片，请刷新查看最新版本。';
+    }catch{warning.textContent='暂时无法检查本机记录。请稍后再试。'}
+  }
+  async function load(){
+    let payload;
+    try{payload=JSON.parse(byId('snapshots').textContent)}catch{}
+    if(!Array.isArray(payload)){events.note('相册无法读取，可以自己添加照片');refresh();return}
+    // 内嵌图片的副本无论从哪个网址打开，都不能再合并或改写本站的记忆。
+    if(payload.length===0&&(device=deviceAlbum())){
+      device.listen(erasedHere);
+      window.addEventListener('pageshow',e=>{if(e.persisted)verifySession()});
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifySession()});
+      try{
+        const saved=await device.read();
+        if(saved){
+          current=recordOf(saved);
+          if(!Array.isArray(saved.photos)||!saved.photos.length||saved.photos.length>photoLimit)throw new Error('记录不完整');
+          payload=saved.photos;
+        }
+      }catch{
+        recovery=!!current;
+        warning.textContent=recovery?'无法完整读取照片。':'当前浏览器的存储暂不可用，可尝试保存网页。';
       }
-      if(images.length!==payload.length)events.note('有照片无法读取，可以重新添加');
-    }catch{events.note('相册无法读取，可以自己添加照片')}
+    }
+    const start=epoch;
+    for(const data of payload.slice(0,photoLimit)){
+      if(!jpeg(data))continue;
+      try{
+        const image=await photoImage(data);
+        if(start!==epoch)return;
+        images.push(image);
+      }catch{}
+    }
+    if(images.length!==payload.length){
+      if(current){recovery=true;images.length=0;warning.textContent='无法完整读取照片。'}
+      else events.note('有照片无法读取，可以重新添加');
+    }
     refresh();
   }
+  async function persist(next){
+    if(!device||recovery)return false;
+    const start=epoch;
+    warning.textContent='';
+    try{
+      if(!next.length){
+        await device.erase(current);
+        current=null;
+      }else{
+        const saved=await device.save(current,next.map(img=>img.src));
+        if(start!==epoch)return false;
+        current=recordOf(saved);
+      }
+      return true;
+    }catch(err){
+      if(start!==epoch)return false;
+      const msg=err.name==='InvalidStateError'?'本机记录已经变化，本次未保存。请重新打开链接。':
+        current?'本次修改未保存，原记录未变。请检查空间或浏览器权限。':
+        '未能记住照片。请检查浏览器权限和空间，或试试保存网页。';
+      warning.textContent=msg;
+      if(!manage.open||viewer.open)announce(msg);
+      return false;
+    }
+  }
+  remember.onclick=async()=>{
+    if(busy||!device||current||!images.length)return;
+    working(true);
+    try{
+      if(await persist(images))byId('albumMessage').textContent='';
+    }finally{working(false)}
+  };
+  early.onclick=clear.onclick=()=>{
+    if(!current||busy)return;
+    events.stopInput();byId('forgetError').textContent='';showDialog(confirm);
+  };
+  cancel.onclick=()=>confirm.close();
+  confirm.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+  confirm.addEventListener('close',events.wake);
+  erase.onclick=async()=>{
+    if(!current||busy)return;
+    const {id}=current;
+    working(true);erase.disabled=cancel.disabled=true;
+    try{
+      await device.erase(current,true);
+      erasedHere(id);
+    }catch{
+      byId('forgetError').textContent='尚未清除。请重试，或在浏览器设置中清除此网站的数据。';
+    }finally{erase.disabled=cancel.disabled=false;working(false)}
+  };
   function announce(s){
     if(viewer.open)byId('viewStatus').textContent=s;
     else if(manage.open)byId('albumMessage').textContent=s;
     else events.note(s);
   }
   function refresh(){
+    memoryUI();
     const n=images.length;
-    button.querySelector('span').textContent=n?'我的照片 · '+n:'添加照片';
+    button.querySelector('span').textContent=recovery?'管理本机照片':n?'我的照片 · '+n:'添加照片';
     byId('count').textContent=n+' / '+photoLimit;
     save.disabled=busy||!n;remove.disabled=replace.disabled=busy;
     box.replaceChildren();
@@ -1496,7 +1757,7 @@ function albumTools(events){
     if(n<photoLimit){
       const add=document.createElement('button');add.id='addMore';add.className='append';
       add.innerHTML='<svg aria-hidden="true"><use href="#plus"/></svg>继续添加';
-      add.disabled=busy;add.onclick=()=>choose();box.appendChild(add);
+      add.disabled=busy||recovery;add.onclick=()=>choose();box.appendChild(add);
     }
   }
   function choose(slot=-1){
@@ -1507,11 +1768,12 @@ function albumTools(events){
     (viewer.open?viewer:manage.open?manage:document.body).appendChild(picker);
     picker.click();
   }
-  picker.onchange=async()=>{
-    if(!events.enabled()||busy||!picker.files?.length)return;
-    const slot=replaceAt,room=slot>=0?1:photoLimit-images.length;
-    const files=Array.from(picker.files);picker.value='';
-    events.stopInput();busy=true;refresh();button.disabled=true;
+  async function append(files,slot){
+    if(!events.enabled()||busy||!files.length)return;
+    if(recovery){announce('请先清除无法读取的本机记录。');return}
+    const room=slot>=0?1:photoLimit-images.length;
+    const next=images.slice(),start=epoch;
+    events.stopInput();working(true);
     let done=0,skipped=0,err='';
     try{
       for(const file of files){
@@ -1519,11 +1781,16 @@ function albumTools(events){
         announce('正在准备照片…');
         try{
           const img=await preparePhoto(file);
-          if(slot===-1)images.push(img);else images[slot]=img;
+          if(start!==epoch)return;
+          if(slot===-1)next.push(img);else next[slot]=img;
           done++;
         }catch(e){skipped++;err=e.message}
       }
+      if(start!==epoch)return;
       if(done){
+        if(current&&!await persist(next))return;
+        if(start!==epoch)return;
+        images.splice(0,images.length,...next);
         events.change(images);
         if(viewer.open)view(slot);
       }
@@ -1531,14 +1798,27 @@ function albumTools(events){
       if(skipped||overflow){
         const message=[done?'已添加 '+done+' 张':'',skipped?err:'',overflow?'最多可挂 6 张':''];
         announce(message.filter(Boolean).join('。'));
-      }else announce(slot<0?'已挂上 '+done+' 张照片':'已更换照片');
-    }finally{
-      busy=false;refresh();button.disabled=false;
-    }
+      }else if(slot>=0)announce(current?'照片已更换并记在本机':'已更换照片');
+      else if(current)announce(manage.open?'':'已更新本机照片');
+      else if(device&&!manage.open)announce('已挂上 '+done+' 张 · 点「我的照片」可记在本机');
+      else announce('已挂上 '+done+' 张照片');
+    }finally{if(start===epoch)working(false)}
+  }
+  picker.onchange=()=>{
+    const files=Array.from(picker.files||[]),slot=replaceAt;
+    picker.value='';replaceAt=-1;
+    return append(files,slot);
   };
+  // 只接收用户在这里粘贴的图片文件，不主动查询系统剪贴板，忽略文字、网址和 HTML。
+  document.addEventListener('paste',e=>{
+    if(e.defaultPrevented||document.hidden||!events.enabled()||busy||viewer.open||confirm.open||byId('camera')?.open)return;
+    const files=Array.from(e.clipboardData?.files||[]).filter(f=>f.type.startsWith('image/'));
+    if(!files.length)return;
+    e.preventDefault();append(files,-1);
+  });
   button.onclick=()=>{
     if(!events.enabled()||busy)return;
-    if(!images.length){choose();return}
+    if(!images.length&&!recovery){choose();return}
     events.stopInput();byId('albumMessage').textContent='';refresh();showDialog(manage);
   };
   function view(index){
@@ -1569,12 +1849,19 @@ function albumTools(events){
   large.onpointercancel=()=>{swipe=null};
   large.ondragstart=e=>e.preventDefault();
   replace.onclick=()=>choose(selected);
-  remove.onclick=()=>{
+  remove.onclick=async()=>{
     if(busy)return;
-    images.splice(selected,1);refresh();events.change(images);
-    viewer.close();large.removeAttribute('src');
-    if(!images.length&&manage.open)manage.close();
-    announce(images.length?'已移除照片':'树上的照片已清空');
+    const next=images.filter((_,i)=>i!==selected),start=epoch;
+    working(true);
+    try{
+      if(current&&!await persist(next))return;
+      if(start!==epoch)return;
+      images.splice(0,images.length,...next);
+      events.change(images);
+      viewer.close();large.removeAttribute('src');
+      if(!images.length&&manage.open)manage.close();
+      announce(images.length?(current&&manage.open?'':'已移除照片'):'树上的照片已清空');
+    }finally{if(start===epoch)working(false)}
   };
   byId('closeView').onclick=()=>viewer.close();
   viewer.addEventListener('close',()=>{large.removeAttribute('src');events.wake()});
@@ -1597,7 +1884,7 @@ function albumTools(events){
     link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     announce('已请求保存网页，请在浏览器的下载列表确认。');
   };
-  return {load,images,view};
+  return {load,images,view,remembered:()=>!!current&&!recovery};
 }
 // 
 // 点按后才创建 AudioContext。单文件里的音源前后各含 240 ms 的循环余量。
@@ -1803,7 +2090,7 @@ function changeMode(next){
   const playing=mode==='auto';
   playBtn.setAttribute('aria-label',playBtn.title=playing?'暂停循环':'继续循环');
   playBtn.querySelector('use').setAttribute('href',playing?'#pause':'#play');
-  if(!unlocked)intro.textContent=playing?'看完这一圈，就能挂上你的照片':'点右上角播放键，继续这一圈';
+  if(!unlocked)intro.textContent=playing?(photos.remembered()?'已从本机恢复 '+photos.images.length+' 张照片':'看完这一圈，就能挂上你的照片'):'点右上角播放键，继续这一圈';
   refreshHint();
 }
 function controls(){
@@ -1869,7 +2156,12 @@ function togglePlayback(){
   else resume();
 }
 function changePhotos(list){
+  if(!rig)return;
   rig.setPhotos(list);
+  if(!unlocked){
+    if(mode==='auto')intro.textContent='看完这一圈，就能挂上你的照片';
+    controls();wake();return;
+  }
   if(!preference.matches&&mode!=='paused'){
     // 照片上树后先展开，留出看清整组的时间，再延续原循环。
     resume(list.length?cycleTime*.468:0);
