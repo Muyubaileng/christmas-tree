@@ -427,6 +427,8 @@ const scoreReady=new Promise(resolve=>{
 });
 // 秒表只在网页可见时走动。渲染参数由相位直接算出，不依赖上一帧。
 const twoPi=2*Math.PI,cycleTime=12000,photoLimit=6;
+// 树的旋转轴后移，留出前方摆件的空间。底枝向上收，树顶与星星保持原位。
+const firSetback=.46,skirtLift=.33;
 function cyclePhase(ms){return (ms%cycleTime+cycleTime)%cycleTime/cycleTime}
 function mix(a,b,k){return a+(b-a)*k}
 function smooth(lo,hi,x){
@@ -455,10 +457,12 @@ function photoPose(frame,i,n){
   const p=frame.amount,spin=frame.turn;
   const angle=spin+twoPi*k/count+(n===1?0:high?.50:-.46);
   const rad=high?1.105:1.555;
-  const h=(high?.61:-.307)+.03*Math.sin(2*spin+i);
+  const h=(high?.81:-.03)+.03*Math.sin(2*spin+i);
   const a=albumPlace(i,n),lift=Math.sin(Math.PI*p);
+  // 相纸悬在枝梢前方。单张展开时会放大，直接向终点移动，避开狐狸的耳朵。
+  const mountedZ=rad*Math.cos(angle)-firSetback+.12;
   return {x:mix(rad*Math.sin(angle),a.x,p),y:mix(h,a.y,p)+.13*lift,
-    z:mix(rad*Math.cos(angle),a.z,p)+.22*lift,
+    z:mix(mountedZ,a.z,p)+(n===1?0:.22*lift),
     size:mix(n===1?1.025:high?.78:.89,a.size,p),
     yaw:mix(.61*Math.sin(angle),-.09*a.x,p),
     bank:mix((high?-.11:.09)+.025*Math.sin(spin*3+i),.046*Math.cos(i*3.8),p)};
@@ -732,7 +736,7 @@ function sculptFir(T,group,kit,rand,stamp,small,detail){
   }
   for(let i=0;i<8;i++){
     const h=i/7,len=1.51*(1-.85*h),count=16-Math.round(h*9);
-    const level=-.91+i*.376;
+    const level=-.91+i*.376+skirtLift*(1-h);
     for(let j=0;j<count;j++){
       const a=(j+.12*rand())/count*twoPi+i*2.37;
       const sn=Math.sin(a),cs=Math.cos(a);
@@ -785,7 +789,7 @@ function sculptFir(T,group,kit,rand,stamp,small,detail){
   tips.receiveShadow=true;
   mesh(group,new T.CylinderGeometry(.065,.185,3.42,14),cloth(0x5a3122),0,.275,0);
   const pine=cloth(0x224932);
-  mesh(group,new T.ConeGeometry(1.23,2.97,28),pine,0,.54,0);
+  mesh(group,new T.ConeGeometry(1.23,2.97-skirtLift,28),pine,0,.54+skirtLift/2,0);
 }
 // 金属球、吊扣和相框使用同一套反光。
 function trimFir(T,group,kit,rand,stamp){
@@ -803,7 +807,7 @@ function trimFir(T,group,kit,rand,stamp){
     const count=12-ring;
     for(let i=0;i<count;i++){
       const a=(i+.15+.26*rand())*twoPi/count+2.13*ring;
-      const y=-.902+.395*ring+.205*rand();
+      const y=-.902+.395*ring+.205*rand()+skirtLift*(1-h);
       const size=(.091+.074*rand())*(1-.38*h);
       const p=polar(a,radius(h)-.061,y);
       baubles.push({p,s:size,c:colors[(ring*7+i)%colors.length]});
@@ -816,7 +820,7 @@ function trimFir(T,group,kit,rand,stamp){
   const knots=[];
   for(let i=0;i<=300;i++){
     const u=i/300,a=twoPi*(4.82*u+.121);
-    const y=-.97+2.835*u-.078*Math.cos(3*a+u*2.72);
+    const y=-.97+2.835*u+skirtLift*(1-u)-.078*Math.cos(3*a+u*2.72);
     const p=polar(a,radius(u)+.021,y);
     knots.push(new T.Vector3(...p));
     const s=1-.38*u;
@@ -1232,7 +1236,7 @@ function snowAndLight(T,globe,turntable,lights,flakePoint,rand,small){
   const total=small?5200:8400;
   for(let i=0;i<total;i++){
     const u=rand(),phi=rand()*twoPi,r=(1.58-1.38*u)*(.78+.25*rand());
-    const p=[Math.sin(phi)*r,-.955-flakeY+u*2.918,Math.cos(phi)*r];
+    const p=[Math.sin(phi)*r,-.955-flakeY+u*2.918+skirtLift*(1-u),Math.cos(phi)*r];
     const target=flakePoint(i,i%6===0?.285:.105);
     const white=i%5!==0;
     put(crystals,p,target,white?0xfff5dd:0xffbb55,(i%29===0?.124:.041)*(.65+rand()*.79),2);
@@ -1373,17 +1377,19 @@ function createTree(T,canvas){
     spark.flake.visible=amount>.001;
     const gem=crystalPose(photos.targets.length);
     spark.flake.position.y=mix(flakeY,gem.y,amount);
+    spark.flake.position.z=-firSetback*(1-amount);
     spark.flake.scale.setScalar(mix(1,gem.scale,amount));
     spark.flake.rotation.set(.064*Math.cos(a),.40*Math.sin(turn),.065+.20*Math.sin(turn)+.13*Math.sin(2*a),'ZXY');
     crystal.visible=amount>.37;
     crystal.scale.setScalar(Math.max(.001,T.MathUtils.smoothstep(amount,.37,1)));
-    // 礼物底盘小幅摆动，狐狸始终留在观众能看见的一侧。
-    spindle.rotation.y=.28*Math.sin(a)+.12*Math.sin(turn);
-    cub.rotation.set(-.10+.037*Math.sin(3*a),.19*Math.sin(2*a),-.14+.048*Math.sin(3*a));
+    // 狐狸和礼物在左前方小幅摆动，脸朝观众。转树时头部不会横穿树干的投影。
+    spindle.rotation.y=-.38+.09*Math.sin(a)+.035*Math.sin(turn);
+    cub.rotation.set(-.10+.037*Math.sin(3*a),.30+.19*Math.sin(2*a),-.14+.048*Math.sin(3*a));
     const open=1-T.MathUtils.smoothstep(amount,0,.82);
     fir.visible=open>.003;fir.rotation.y=turn;
     fir.scale.setScalar(Math.max(open,.001));
-    fir.position.y=(1-open)*.49;
+    fir.position.set(0,(1-open)*.49,-firSetback*open);
+    stage.ao.position.z=fir.position.z;
     stage.ao.material.opacity=.38*open;
     star.rotation.y=.29*Math.sin(turn*2)-turn;
     glow.material.opacity=.52+.112*Math.sin(4*a);
